@@ -149,7 +149,7 @@ Adapter rules:
 
 **Do not attempt** a simple HTTP-based adapter for JS-heavy pages: they return empty shells.
 
-- **Workday-based**: supported by `workday.py` (Micron, Intel, NXP); not a parking reason any more.
+- **Workday-based**: supported by `workday.py` (Micron, Intel, NXP, Broadcom); not a parking reason any more.
 - **Oracle HCM** (e.g., TI): a public REST API exists and needs no session (see
   `docs/PROJECT_ANALYSIS.md`), but no adapter is written yet.
 
@@ -255,7 +255,7 @@ with `--check-config`, `--check-sources`, direct adapter calls, and real runs.
     │   ├── realtek.py
     │   ├── tencent.py
     │   ├── greenhouse.py      # any Greenhouse board: tenstorrent, asteralabs
-    │   └── workday.py         # any Workday site: micron, intel, nxp
+    │   └── workday.py         # any Workday site: micron, intel, nxp, broadcom
     ├── llm/
     │   ├── __init__.py
     │   ├── base.py

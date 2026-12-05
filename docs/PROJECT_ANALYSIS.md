@@ -81,7 +81,7 @@ runs of a large Workday company hit the limit.
 
 ## JavaScript-Rendered Backend Patterns
 
-### Workday (Micron, Intel, NXP) – implemented: `adapters/workday.py`
+### Workday (Micron, Intel, NXP, Broadcom) – implemented: `adapters/workday.py`
 
 **Characteristics** (verified 2026-12-05):
 - Site: `https://<host>/<site>`, e.g. `intel.wd1.myworkdayjobs.com/External`. The host
@@ -161,6 +161,7 @@ ADAPTERS: dict[str, Adapter] = {
     "micron": workday.make_search("micron.wd1.myworkdayjobs.com", "micron", "External"),
     "intel": workday.make_search("intel.wd1.myworkdayjobs.com", "intel", "External"),
     "nxp": workday.make_search("nxp.myworkdayjobs.com", "nxp", "careers"),
+    "broadcom": workday.make_search("broadcom.wd1.myworkdayjobs.com", "broadcom", "External_Career"),
     # Greenhouse boards
     "tenstorrent": greenhouse.make_search("tenstorrent"),
     "asteralabs": greenhouse.make_search("asteralabs"),

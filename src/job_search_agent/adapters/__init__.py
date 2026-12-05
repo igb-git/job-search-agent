@@ -23,6 +23,7 @@ ADAPTERS: dict[str, Adapter] = {
     "micron": workday.make_search("micron.wd1.myworkdayjobs.com", "micron", "External"),
     "intel": workday.make_search("intel.wd1.myworkdayjobs.com", "intel", "External"),
     "nxp": workday.make_search("nxp.myworkdayjobs.com", "nxp", "careers"),
+    "broadcom": workday.make_search("broadcom.wd1.myworkdayjobs.com", "broadcom", "External_Career"),
     # Greenhouse-hosted job boards: "<key>": greenhouse.make_search("<board>")
     "tenstorrent": greenhouse.make_search("tenstorrent"),
     "asteralabs": greenhouse.make_search("asteralabs"),

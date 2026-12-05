@@ -104,7 +104,7 @@ name | search_url_with_{query} | link_pattern
 name | adapter:<adapter_name> | posting_url_with_{id}
 ```
 
-Adapters included: `amd`, `mediatek`, `realtek`, `tencent`, the Workday sites `micron`, `intel` and `nxp`, and the Greenhouse boards `tenstorrent` and `asteralabs`. `{id}` is replaced with the job's ID to build the link sent to you. See "Adding a company" below for how to recognise and add one.
+Adapters included: `amd`, `mediatek`, `realtek`, `tencent`, the Workday sites `micron`, `intel`, `nxp` and `broadcom`, and the Greenhouse boards `tenstorrent` and `asteralabs`. `{id}` is replaced with the job's ID to build the link sent to you. See "Adding a company" below for how to recognise and add one.
 
 **Note:** Some API sources (like Realtek) may return job data in a different language. Check the results and consider blocking unwanted languages in your profile if needed.
 
@@ -157,7 +157,7 @@ The scoring prompt (`src/job_search_agent/prompts/score_job.txt`) tells the mode
 
 1. In your browser, search a keyword on the company's careers site and copy the address.
 2. Run `python -m job_search_agent --check-sources` after adding the line to `sources.txt`. It shows how many job links were found and the first few.
-3. If the job count is zero and the page is large, the list is probably loaded by JavaScript. First check whether the site uses a hosted job board: search the page source (Ctrl+U) for `greenhouse.io`, `lever.co`, `ashbyhq.com` or `myworkdayjobs.com`. These have public JSON APIs; a Greenhouse company needs only one line in `adapters/__init__.py` (`"<key>": greenhouse.make_search("<board>")`, see Tenstorrent and Astera Labs), and a Workday company likewise needs one line (`"<key>": workday.make_search("<host>", "<tenant>", "<site>")`, see Micron, Intel and NXP). Otherwise open the browser's developer tools (F12), go to **Network**, filter by **Fetch/XHR**, search again, and look for a request that returns the job list as JSON. If you find one, an adapter can be written for it: a small module in `src/job_search_agent/adapters/` with a `search(fetcher, keyword)` function that returns jobs, registered in `adapters/__init__.py`. See `adapters/amd.py` as a model.
+3. If the job count is zero and the page is large, the list is probably loaded by JavaScript. First check whether the site uses a hosted job board: search the page source (Ctrl+U) for `greenhouse.io`, `lever.co`, `ashbyhq.com` or `myworkdayjobs.com`. These have public JSON APIs; a Greenhouse company needs only one line in `adapters/__init__.py` (`"<key>": greenhouse.make_search("<board>")`, see Tenstorrent and Astera Labs), and a Workday company likewise needs one line (`"<key>": workday.make_search("<host>", "<tenant>", "<site>")`, see Micron, Intel, NXP and Broadcom). Otherwise open the browser's developer tools (F12), go to **Network**, filter by **Fetch/XHR**, search again, and look for a request that returns the job list as JSON. If you find one, an adapter can be written for it: a small module in `src/job_search_agent/adapters/` with a `search(fetcher, keyword)` function that returns jobs, registered in `adapters/__init__.py`. See `adapters/amd.py` as a model.
 
 ## Responsible use
 

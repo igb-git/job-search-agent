@@ -15,6 +15,7 @@ code is right and this file must be fixed. Consult it before implementing a new 
 | Micron | `micron` | Workday (`workday.py`) | `https://micron.wd1.myworkdayjobs.com/wday/cxs/micron/External/jobs` | POST JSON, offset pagination, details per new job |
 | Intel | `intel` | Workday (`workday.py`) | `https://intel.wd1.myworkdayjobs.com/wday/cxs/intel/External/jobs` | POST JSON, offset pagination, details per new job |
 | NXP | `nxp` | Workday (`workday.py`) | `https://nxp.myworkdayjobs.com/wday/cxs/nxp/careers/jobs` | POST JSON, offset pagination, details per new job |
+| Broadcom | `broadcom` | Workday (`workday.py`) | `https://broadcom.wd1.myworkdayjobs.com/wday/cxs/broadcom/External_Career/jobs` | POST JSON, offset pagination, details per new job |
 | Realtek | `realtek` | JSON API | `https://recruit.realtek.com/Job/GetFilterList` | POST form data, single request |
 | Tencent | `tencent` | JSON API | `https://careers.tencent.com/tencentcareer/api/post/Query` | GET with timestamp, pages 1–10 |
 | Tenstorrent | `tenstorrent` | Greenhouse (`greenhouse.py`, board `tenstorrent`) | `https://boards-api.greenhouse.io/v1/boards/tenstorrent/jobs?content=true` | One GET per board per run; keyword filtered locally |
@@ -28,6 +29,7 @@ MediaTek | adapter:mediatek | https://careers.mediatek.com/en/jobs/{id}
 Micron | adapter:micron | https://micron.wd1.myworkdayjobs.com/External/{id}
 Intel | adapter:intel | https://intel.wd1.myworkdayjobs.com/External/{id}
 NXP | adapter:nxp | https://nxp.myworkdayjobs.com/careers/{id}
+Broadcom | adapter:broadcom | https://broadcom.wd1.myworkdayjobs.com/External_Career/{id}
 Realtek | adapter:realtek | https://recruit.realtek.com/Job/JobDetail?jobid={id}
 Tencent | adapter:tencent | https://careers.tencent.com/jobdesc.html?postId={id}
 Tenstorrent | adapter:tenstorrent | https://job-boards.greenhouse.io/tenstorrent/jobs/{id}
@@ -209,6 +211,7 @@ Headers: `Accept: application/json`. No authentication.
 | Micron | `micron` | `micron.wd1.myworkdayjobs.com` | `micron` | `External` | `https://micron.wd1.myworkdayjobs.com/External` |
 | Intel | `intel` | `intel.wd1.myworkdayjobs.com` | `intel` | `External` | `https://intel.wd1.myworkdayjobs.com/External` |
 | NXP | `nxp` | `nxp.myworkdayjobs.com` | `nxp` | `careers` | `https://nxp.myworkdayjobs.com/careers` |
+| Broadcom | `broadcom` | `broadcom.wd1.myworkdayjobs.com` | `broadcom` | `External_Career` | `https://broadcom.wd1.myworkdayjobs.com/External_Career` |
 
 ```python
 "intel": workday.make_search("intel.wd1.myworkdayjobs.com", "intel", "External"),
@@ -285,7 +288,10 @@ then `jobDescription` through `html_to_text`.
 - Each new job costs one extra request. With `delay_seconds: 3`, 100 new jobs add about
   5 minutes to a run. Known jobs cost nothing extra.
 - Search counts on 2026-12-05 (UVM / verilog / RTL / RISC): Micron 46/183/103/2,
-  Intel 102/219/186/191, NXP 55/97/115/114. The first runs hit the 100-per-source limit.
+  Intel 102/219/186/191, NXP 55/97/115/114, Broadcom 34/89/73/1. The first runs hit the
+  100-per-source limit.
+- The site name is not always `External`: Broadcom's is `External_Career`. Copy it from
+  the job search address (a `?q=...` query on it can be ignored).
 - `micron.py` was replaced by this module. Its links (`careers.micron.com/{id}`) returned 404.
 
 ---
