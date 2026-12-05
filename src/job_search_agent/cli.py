@@ -1,7 +1,7 @@
 """Command line interface.
 
     python -m job_search_agent                    one full run
-    python -m job_search_agent --dry-run          run, but print instead of sending
+    python -m job_search_agent --dry-run          full run, but print instead of sending
     python -m job_search_agent --check-config     validate config.yaml and sources.txt
     python -m job_search_agent --check-sources    test each source and its link pattern
     python -m job_search_agent --test-telegram    send a test message
@@ -32,7 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--config", default="config.yaml", help="path to config.yaml")
     parser.add_argument("--env", default=".env", help="path to the .env file")
     parser.add_argument("--dry-run", action="store_true",
-                        help="print matches instead of sending them to Telegram")
+                        help="full run (downloads, LLM scoring, database writes), but print "
+                        "matches instead of sending them to Telegram; use --check-sources for a quick test")
     parser.add_argument("--check-config", action="store_true",
                         help="validate the configuration and exit")
     parser.add_argument("--check-sources", action="store_true",
