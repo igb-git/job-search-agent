@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Callable
 
 from ..fetcher import Fetcher
-from . import amd, mediatek, micron, realtek, tencent
+from . import amd, greenhouse, mediatek, micron, realtek, tencent
 from .base import AdapterError, ApiJob, job_text
 
 Adapter = Callable[[Fetcher, str], list[ApiJob]]
@@ -20,6 +20,9 @@ ADAPTERS: dict[str, Adapter] = {
     "micron": micron.search,
     "realtek": realtek.search,
     "tencent": tencent.search,
+    # Greenhouse-hosted job boards: "<key>": greenhouse.make_search("<board>")
+    "tenstorrent": greenhouse.make_search("tenstorrent"),
+    "asteralabs": greenhouse.make_search("asteralabs"),
 }
 
 __all__ = ["ADAPTERS", "Adapter", "AdapterError", "ApiJob", "job_text"]
