@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Callable
 
 from ..fetcher import Fetcher
-from . import amd, greenhouse, mediatek, oracle_hcm, realtek, tencent, workday
+from . import amd, greenhouse, ibm, mediatek, oracle_hcm, realtek, tencent, workday
 from .base import AdapterError, ApiJob, job_text
 
 Adapter = Callable[[Fetcher, str], list[ApiJob]]
@@ -19,6 +19,7 @@ ADAPTERS: dict[str, Adapter] = {
     "mediatek": mediatek.search,
     "realtek": realtek.search,
     "tencent": tencent.search,
+    "ibm": ibm.search,
     # Oracle Recruiting Cloud sites: "<key>": oracle_hcm.make_search("<host>", "<site number>")
     "ti": oracle_hcm.make_search("edbz.fa.us2.oraclecloud.com", "CX"),
     # Workday sites: "<key>": workday.make_search("<host>", "<tenant>", "<site>")

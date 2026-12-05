@@ -107,6 +107,12 @@ runs of a large Workday company hit the limit.
 - Public link: `https://careers.ti.com/en/sites/CX/job/<id>`.
 - Uses the same `fetch_description` mechanism as Workday.
 
+### Company Site Search (IBM) – implemented: `adapters/ibm.py`
+
+- The careers page is JavaScript-rendered; its search box calls ibm.com's general site search,
+  `POST https://www-api.ibm.com/search/api/v2` with `appId: careers`, `scopes: [careers2]`
+  (values set in the page HTML). Hits include the full job text, so no detail requests.
+
 ### Recommendation
 
 **Do not attempt** to scrap JS-rendered pages directly via HTTP. Instead:
@@ -150,13 +156,14 @@ job's URL unless its description is empty, which for Workday would fail (JavaScr
 ### Registry Pattern (`adapters/__init__.py`)
 
 ```python
-from . import amd, greenhouse, mediatek, oracle_hcm, realtek, tencent, workday
+from . import amd, greenhouse, ibm, mediatek, oracle_hcm, realtek, tencent, workday
 
 ADAPTERS: dict[str, Adapter] = {
     "amd": amd.search,
     "mediatek": mediatek.search,
     "realtek": realtek.search,
     "tencent": tencent.search,
+    "ibm": ibm.search,
     # Oracle Recruiting Cloud sites
     "ti": oracle_hcm.make_search("edbz.fa.us2.oraclecloud.com", "CX"),
     # Workday sites

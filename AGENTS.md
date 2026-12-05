@@ -108,7 +108,7 @@ HTML for `greenhouse.io`, `lever.co`, `ashbyhq.com`, `myworkdayjobs.com`, `oracl
    `search(fetcher, keyword) -> list[ApiJob]`. Use `adapters/amd.py` as the model.
 2. Register it in `src/job_search_agent/adapters/__init__.py`:
    ```python
-   from . import amd, greenhouse, mediatek, oracle_hcm, realtek, tencent, workday, <company>
+   from . import amd, greenhouse, ibm, mediatek, oracle_hcm, realtek, tencent, workday, <company>
    ADAPTERS: dict[str, Adapter] = {
        ...
        "<company>": <company>.search,  # ← add here
@@ -153,6 +153,8 @@ Adapter rules:
 
 - **Workday-based**: supported by `workday.py` (Micron, Intel, NXP, Broadcom); not a parking reason any more.
 - **Oracle HCM**: supported by `oracle_hcm.py` (TI); no session needed.
+- **Company-specific search APIs** can still work: IBM's careers page uses ibm.com's site
+  search (`ibm.py`). Look for the search request in the page's code or Network tab.
 
 **Recommendation**: park these in `sources.txt` with a comment:
 ```text
@@ -255,6 +257,7 @@ with `--check-config`, `--check-sources`, direct adapter calls, and real runs.
     │   ├── mediatek.py
     │   ├── realtek.py
     │   ├── tencent.py
+    │   ├── ibm.py
     │   ├── greenhouse.py      # any Greenhouse board: tenstorrent, asteralabs
     │   ├── workday.py         # any Workday site: micron, intel, nxp, broadcom
     │   └── oracle_hcm.py      # any Oracle Recruiting Cloud site: ti

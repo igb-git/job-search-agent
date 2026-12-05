@@ -18,6 +18,7 @@ code is right and this file must be fixed. Consult it before implementing a new 
 | Broadcom | `broadcom` | Workday (`workday.py`) | `https://broadcom.wd1.myworkdayjobs.com/wday/cxs/broadcom/External_Career/jobs` | POST JSON, offset pagination, details per new job |
 | Realtek | `realtek` | JSON API | `https://recruit.realtek.com/Job/GetFilterList` | POST form data, single request |
 | Tencent | `tencent` | JSON API | `https://careers.tencent.com/tencentcareer/api/post/Query` | GET with timestamp, pages 1–10 |
+| IBM | `ibm` | ibm.com site search | `https://www-api.ibm.com/search/api/v2` | POST JSON, 100 per page, full text included |
 | Texas Instruments | `ti` | Oracle Recruiting Cloud (`oracle_hcm.py`) | `https://edbz.fa.us2.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` | GET with finder, offset pagination, details per new job |
 | Tenstorrent | `tenstorrent` | Greenhouse (`greenhouse.py`, board `tenstorrent`) | `https://boards-api.greenhouse.io/v1/boards/tenstorrent/jobs?content=true` | One GET per board per run; keyword filtered locally |
 | Astera Labs | `asteralabs` | Greenhouse (`greenhouse.py`, board `asteralabs`) | `https://boards-api.greenhouse.io/v1/boards/asteralabs/jobs?content=true` | One GET per board per run; keyword filtered locally |
@@ -33,6 +34,7 @@ NXP | adapter:nxp | https://nxp.myworkdayjobs.com/careers/{id}
 Broadcom | adapter:broadcom | https://broadcom.wd1.myworkdayjobs.com/External_Career/{id}
 Realtek | adapter:realtek | https://recruit.realtek.com/Job/JobDetail?jobid={id}
 Tencent | adapter:tencent | https://careers.tencent.com/jobdesc.html?postId={id}
+IBM | adapter:ibm | https://careers.ibm.com/careers/JobDetail?jobId={id}
 Texas Instruments | adapter:ti | https://careers.ti.com/en/sites/CX/job/{id}
 Tenstorrent | adapter:tenstorrent | https://job-boards.greenhouse.io/tenstorrent/jobs/{id}
 Astera Labs | adapter:asteralabs | https://job-boards.greenhouse.io/asteralabs/jobs/{id}
@@ -491,6 +493,66 @@ returned. Headers: `Accept: application/json`.
 
 ---
 
+## IBM Careers (`ibm.py`)
+
+**Source URL**: `https://www.ibm.com/careers/search`  
+**Adapter Key**: `ibm`  
+**Backend**: ibm.com's general site-search service (not a job board platform)
+
+### Endpoint
+
+The careers page sets `careerSearchAppId = {appid: 'careers'}` and
+`careerSearchScope = {scopeid: 'careers2'}`; its search box sends:
+
+```
+POST https://www-api.ibm.com/search/api/v2
+{"appId": "careers", "scopes": ["careers2"],
+ "query": {"bool": {"must": [{"simple_query_string": {"query": "<kw>",
+           "fields": ["keywords^1", "body^1", "url^2", "description^2", "h1s_content^2", "title^3", "field_text_01"]}}]}},
+ "size": 100, "from": <page * 100>,
+ "sort": [{"_score": "desc"}, {"pageviews": "desc"}],
+ "lang": "zz", "localeSelector": {}, "sm": {"query": "<kw>", "lang": "zz"},
+ "_source": ["url", "title", "body", ...]}
+```
+
+Headers: `Accept`/`Content-Type: application/json`, `Origin: https://www.ibm.com`. No login.
+`_source` must be a list of field names: `true` is rejected (HTTP 400).
+
+### Pagination
+
+- 100 per page, at most 5 pages. Stops on an empty or short page, a page with nothing new,
+  or at `hits.total.value`. Totals are small (5–14 per keyword on 2026-12-05).
+
+### Response and Mapping
+
+```python
+{"hits": {"total": {"value": 14},
+          "hits": [{"_source": {
+              "url": "https://careers.ibm.com/careers/JobDetail?jobId=136157",
+              "title": "Logic Design Engineer",
+              "body": "...full job text...",          # plain text, 2,000–7,500 chars
+              "field_text_01": 136157,               # job ID
+              "field_keyword_08": "Infrastructure & Technology",  # business unit
+              "field_keyword_17": "Hybrid",          # work arrangement
+              "field_keyword_18": "Professional",    # level
+              "field_keyword_19": "Bangalore, IN"}}]}}  # or "Multiple Cities"
+```
+
+- `id`: `field_text_01`; `title`: `title`
+- `location`: `field_keyword_19` ("City, CC" with a two-letter country code), or `None` for
+  "Multiple Cities". The country filter reads the codes correctly ("Markham, CA" is not
+  California; "Austin, US" is blocked when the US is blocked).
+- `description`: business unit, work arrangement and level lines, then `body`
+
+### Quirks
+
+- Hits whose URL is not a `JobDetail` page are skipped (the scope holds only jobs today).
+- `careers.ibm.com` job pages answer scripts with an AWS WAF challenge (HTTP 202,
+  `x-amzn-waf-action: challenge`). Browsers pass it, so Telegram links work; the adapter
+  never downloads them.
+
+---
+
 ## Oracle Recruiting Cloud Sites (`oracle_hcm.py`)
 
 **Backend**: Oracle HCM Fusion Cloud (Oracle Recruiting Cloud) public REST API, no login  
@@ -622,14 +684,14 @@ they are the same for every job: `CorporateDescriptionStr` ("Why TI?") and
 | GET with query params | AMD, Tencent, Greenhouse, Oracle HCM | `fetch(url, headers=...)` |
 | GET with JSON in a param (tRPC) | MediaTek | `fetch(url_with_input, headers=...)` |
 | POST form data | Realtek | `fetch(url, method="POST", data=dict)` |
-| POST JSON | Workday | `fetch(url, method="POST", json_body=json.dumps(body))` |
+| POST JSON | Workday, IBM | `fetch(url, method="POST", json_body=json.dumps(body))` |
 
 ### Pagination Strategies
 
 | Strategy | Adapters |
 |----------|----------|
 | Page number from 1 | AMD, MediaTek, Tencent |
-| Offset | Workday, Oracle HCM |
+| Offset | Workday, IBM, Oracle HCM |
 | Single request, server-side search | Realtek |
 | Single request, everything, client-side search | Greenhouse |
 
