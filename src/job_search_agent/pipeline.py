@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import ExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import quote
 
 from .adapters import ADAPTERS, AdapterError, job_text
@@ -33,6 +33,11 @@ log = logging.getLogger(__name__)
 # If the model fails this many jobs in a row, it is probably down: stop scoring
 # instead of burning a retry attempt on every remaining job.
 MAX_CONSECUTIVE_LLM_FAILURES = 3
+
+# Most job descriptions downloaded per API source per run, for adapters whose search
+# results have none (Workday). The first run of a large company can find hundreds of
+# new jobs; the rest are left unstored and picked up on the following runs.
+MAX_DESCRIPTION_FETCHES_PER_SOURCE = 100
 
 
 @dataclass
@@ -158,6 +163,8 @@ def _discover_api(
     for source in sources:
         search = ADAPTERS[source.adapter]
         searched = failed = with_jobs = 0
+        description_fetches = 0
+        deferred = 0
 
         for keyword in keywords:
             searched += 1
@@ -175,9 +182,24 @@ def _discover_api(
                 with_jobs += 1
             new = 0
             for job in jobs:
+                # '/' is kept: some IDs are paths (Workday: job/<place>/<title>_<req>).
+                url = source.job_url.replace("{id}", quote(job.id, safe="/"))
                 verdict = job_filter.check_location(job.location)
+
+                if job.fetch_description and not verdict.blocked and not db.has_job(url):
+                    if description_fetches >= MAX_DESCRIPTION_FETCHES_PER_SOURCE:
+                        deferred += 1
+                        continue  # not stored: picked up on a later run
+                    description_fetches += 1
+                    try:
+                        job = replace(job, description=job.fetch_description(fetcher))
+                    except (FetchError, AdapterError) as exc:
+                        log.warning("[%s] %s: description download failed: %s",
+                                    label, job.title, getattr(exc, "message", exc))
+                        continue  # not stored: retried on the next run
+
                 added = db.add_job(
-                    source.job_url.replace("{id}", quote(job.id, safe="")),
+                    url,
                     source.name,
                     keyword,
                     title=job.title,
@@ -190,6 +212,10 @@ def _discover_api(
                     if verdict.blocked:
                         stats.prefiltered += 1
             log.info("[%s] %d jobs, %d new", label, len(jobs), new)
+
+        if deferred:
+            log.info("[%s] %d new jobs left for later runs (description download limit %d)",
+                     source.name, deferred, MAX_DESCRIPTION_FETCHES_PER_SOURCE)
 
         if with_jobs == 0:
             if failed == searched:
