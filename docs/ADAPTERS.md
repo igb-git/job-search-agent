@@ -18,6 +18,7 @@ code is right and this file must be fixed. Consult it before implementing a new 
 | Broadcom | `broadcom` | Workday (`workday.py`) | `https://broadcom.wd1.myworkdayjobs.com/wday/cxs/broadcom/External_Career/jobs` | POST JSON, offset pagination, details per new job |
 | Realtek | `realtek` | JSON API | `https://recruit.realtek.com/Job/GetFilterList` | POST form data, single request |
 | Tencent | `tencent` | JSON API | `https://careers.tencent.com/tencentcareer/api/post/Query` | GET with timestamp, pages 1–10 |
+| Texas Instruments | `ti` | Oracle Recruiting Cloud (`oracle_hcm.py`) | `https://edbz.fa.us2.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` | GET with finder, offset pagination, details per new job |
 | Tenstorrent | `tenstorrent` | Greenhouse (`greenhouse.py`, board `tenstorrent`) | `https://boards-api.greenhouse.io/v1/boards/tenstorrent/jobs?content=true` | One GET per board per run; keyword filtered locally |
 | Astera Labs | `asteralabs` | Greenhouse (`greenhouse.py`, board `asteralabs`) | `https://boards-api.greenhouse.io/v1/boards/asteralabs/jobs?content=true` | One GET per board per run; keyword filtered locally |
 
@@ -32,6 +33,7 @@ NXP | adapter:nxp | https://nxp.myworkdayjobs.com/careers/{id}
 Broadcom | adapter:broadcom | https://broadcom.wd1.myworkdayjobs.com/External_Career/{id}
 Realtek | adapter:realtek | https://recruit.realtek.com/Job/JobDetail?jobid={id}
 Tencent | adapter:tencent | https://careers.tencent.com/jobdesc.html?postId={id}
+Texas Instruments | adapter:ti | https://careers.ti.com/en/sites/CX/job/{id}
 Tenstorrent | adapter:tenstorrent | https://job-boards.greenhouse.io/tenstorrent/jobs/{id}
 Astera Labs | adapter:asteralabs | https://job-boards.greenhouse.io/asteralabs/jobs/{id}
 ```
@@ -489,6 +491,81 @@ returned. Headers: `Accept: application/json`.
 
 ---
 
+## Oracle Recruiting Cloud Sites (`oracle_hcm.py`)
+
+**Backend**: Oracle HCM Fusion Cloud (Oracle Recruiting Cloud) public REST API, no login  
+**Sites registered**:
+
+| Company | Adapter key | Host | Site number | Careers page |
+|---------|-------------|------|-------------|--------------|
+| Texas Instruments | `ti` | `edbz.fa.us2.oraclecloud.com` | `CX` | `https://careers.ti.com/en/sites/CX/jobs` |
+
+```python
+"ti": oracle_hcm.make_search("edbz.fa.us2.oraclecloud.com", "CX"),
+```
+```text
+Texas Instruments | adapter:ti | https://careers.ti.com/en/sites/CX/job/{id}
+```
+
+### Endpoints
+
+```
+GET https://<host>/hcmRestApi/resources/latest/recruitingCEJobRequisitions
+    ?onlyData=true&expand=requisitionList.secondaryLocations
+    &finder=findReqs;siteNumber=<site>,keyword="<kw>",limit=25,offset=<n>,sortBy=RELEVANCY
+
+GET https://<host>/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails
+    ?expand=all&onlyData=true&finder=ById;Id="<id>",siteNumber=<site>
+```
+
+Header: `Accept: application/json`. No session, cookies or token (the older note that TI
+"requires session management" was wrong). Text values in a finder are double-quoted.
+
+### Pagination
+
+- 25 per page (`limit`/`offset` inside the finder), at most 10 pages.
+- `items[0].TotalJobsCount` is correct on every page. Stops on an empty or short page, a page
+  with nothing new, or at the total.
+
+### Search Response and Mapping
+
+```python
+{"items": [{"TotalJobsCount": 36,
+            "requisitionList": [{"Id": "25018083", "Title": "Senior Mixed Signal DV Engineer",
+                                 "PrimaryLocation": "Bengaluru, Karnataka, India",
+                                 "PrimaryLocationCountry": "IN",
+                                 "secondaryLocations": [{"Name": "..."}],
+                                 "ShortDescriptionStr": null, ...}]}]}
+```
+
+- `id`: `Id`; `title`: `Title`
+- `location`: `PrimaryLocation` plus `secondaryLocations[].Name`, `;`-separated
+- `description`: `None`, with `fetch_description` set (details are downloaded for new jobs only)
+
+### Details (`fetch_description`)
+
+`items[0]` of the details response. Used, through `html_to_text`: `ExternalDescriptionStr`,
+`ExternalResponsibilitiesStr` (empty for TI), `ExternalQualificationsStr`. Left out because
+they are the same for every job: `CorporateDescriptionStr` ("Why TI?") and
+`OrganizationDescriptionStr` (legal notice).
+
+### Adding an Oracle Recruiting Cloud Company
+
+1. The careers address looks like `https://<careers domain>/en/sites/<site number>/jobs`
+   (TI: `CX`), often with `hcmUI/CandidateExperience` in it.
+2. Find the API host in the careers page HTML: `<id>.fa.<region>.oraclecloud.com`.
+3. Check it: `curl -s "https://<host>/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList&finder=findReqs;siteNumber=<site>,limit=1" | head -c 300`
+4. Add `"<key>": oracle_hcm.make_search("<host>", "<site>")` to `ADAPTERS`.
+5. Add `<Company> | adapter:<key> | https://<careers domain>/en/sites/<site>/job/{id}` to
+   `sources.txt`, and open one real link to check it.
+
+### Quirks
+
+- Search counts on 2026-12-05 (UVM / verilog / RTL / RISC): TI 17/36/38/2.
+- Each new job costs one extra request, like Workday.
+
+---
+
 ## Adapter Implementation Checklist
 
 ### 1. Research the Source
@@ -502,8 +579,9 @@ returned. Headers: `Accept: application/json`.
 
 ### 2. Create Adapter Module
 
-- [ ] Greenhouse board or Workday site? No module needed: see "Adding a Greenhouse Company"
-      or "Adding a Workday Company"
+- [ ] Greenhouse board, Workday site or Oracle Recruiting Cloud site? No module needed: see
+      "Adding a Greenhouse Company", "Adding a Workday Company" or "Adding an Oracle Recruiting
+      Cloud Company"
 - [ ] Create `src/job_search_agent/adapters/<company>.py`, using `amd.py` as the model
 - [ ] Define `ENDPOINT`, `JSON_HEADERS`, and `PAGE_SIZE` / `MAX_PAGES` if paginated
 - [ ] Implement `_parse_job(raw) -> ApiJob | None` (return `None` for unusable entries)
@@ -541,7 +619,7 @@ returned. Headers: `Accept: application/json`.
 
 | Style | Adapters | Fetcher call |
 |-------|----------|--------------|
-| GET with query params | AMD, Tencent, Greenhouse | `fetch(url, headers=...)` |
+| GET with query params | AMD, Tencent, Greenhouse, Oracle HCM | `fetch(url, headers=...)` |
 | GET with JSON in a param (tRPC) | MediaTek | `fetch(url_with_input, headers=...)` |
 | POST form data | Realtek | `fetch(url, method="POST", data=dict)` |
 | POST JSON | Workday | `fetch(url, method="POST", json_body=json.dumps(body))` |
@@ -551,7 +629,7 @@ returned. Headers: `Accept: application/json`.
 | Strategy | Adapters |
 |----------|----------|
 | Page number from 1 | AMD, MediaTek, Tencent |
-| Offset | Workday |
+| Offset | Workday, Oracle HCM |
 | Single request, server-side search | Realtek |
 | Single request, everything, client-side search | Greenhouse |
 
@@ -584,7 +662,7 @@ def _get_page(fetcher: Fetcher, keyword: str, page: int) -> dict:
 ### Option B: Park as a Commented Source
 
 ```text
-# Texas Instruments | https://careers.ti.com/en/sites/CX/jobs?keyword={query} (Oracle HCM, JS-rendered)
+# Ampere Computing | https://careers.amperecomputing.com/search/jobs?q={query} (Cloudflare-protected, JS-rendered)
 ```
 
 ### Option C: JS Runner Integration (not implemented)

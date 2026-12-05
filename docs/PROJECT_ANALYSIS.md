@@ -94,7 +94,7 @@ runs of a large Workday company hit the limit.
   → `jobPostingInfo` (`jobDescription` HTML, `location`, `additionalLocations`, `country`).
 - Public link: `https://<host>/<site>/<externalPath>`; the ID therefore contains `/`.
 
-### Oracle HCM Fusion Cloud (e.g., TI) – not implemented
+### Oracle HCM Fusion Cloud (TI) – implemented: `adapters/oracle_hcm.py`
 
 **Characteristics** (verified 2026-12-05 for TI):
 - Careers page `https://careers.ti.com/en/sites/CX/jobs`; the API host is in the page HTML
@@ -105,7 +105,7 @@ runs of a large Workday company hit the limit.
   `recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById;Id="<id>",siteNumber=CX`
   → `ExternalDescriptionStr`, `ExternalQualificationsStr`.
 - Public link: `https://careers.ti.com/en/sites/CX/job/<id>`.
-- Would use the same `fetch_description` mechanism as Workday.
+- Uses the same `fetch_description` mechanism as Workday.
 
 ### Recommendation
 
@@ -150,13 +150,15 @@ job's URL unless its description is empty, which for Workday would fail (JavaScr
 ### Registry Pattern (`adapters/__init__.py`)
 
 ```python
-from . import amd, greenhouse, mediatek, realtek, tencent, workday
+from . import amd, greenhouse, mediatek, oracle_hcm, realtek, tencent, workday
 
 ADAPTERS: dict[str, Adapter] = {
     "amd": amd.search,
     "mediatek": mediatek.search,
     "realtek": realtek.search,
     "tencent": tencent.search,
+    # Oracle Recruiting Cloud sites
+    "ti": oracle_hcm.make_search("edbz.fa.us2.oraclecloud.com", "CX"),
     # Workday sites
     "micron": workday.make_search("micron.wd1.myworkdayjobs.com", "micron", "External"),
     "intel": workday.make_search("intel.wd1.myworkdayjobs.com", "intel", "External"),
@@ -168,7 +170,7 @@ ADAPTERS: dict[str, Adapter] = {
 }
 ```
 
-Platform modules (`greenhouse.py`, `workday.py`) provide `make_search(...)`, which returns a
+Platform modules (`greenhouse.py`, `workday.py`, `oracle_hcm.py`) provide `make_search(...)`, which returns a
 `search(fetcher, keyword)` bound to one company. Company-specific APIs have their own module.
 
 **Adding a New Adapter**:

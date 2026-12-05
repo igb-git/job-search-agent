@@ -93,12 +93,14 @@ When creating, modifying, or debugging a job-source adapter:
 ### A. Check for a hosted job board (ATS) first
 
 Many careers pages embed a third-party job board with a public JSON API. Search the page's
-HTML for `greenhouse.io`, `lever.co`, `ashbyhq.com`, `myworkdayjobs.com`, `smartrecruiters`:
+HTML for `greenhouse.io`, `lever.co`, `ashbyhq.com`, `myworkdayjobs.com`, `oraclecloud.com`,
+`smartrecruiters`:
 
 | ATS | How it shows up | Example adapter |
 |-----|-----------------|-----------------|
 | Greenhouse | `job-boards.greenhouse.io/<board>` | `greenhouse.py`: **no new module needed**, one registry line (see below) |
 | Workday | `<host>.myworkdayjobs.com/<site>` | `workday.py`: **no new module needed**, one registry line (see below) |
+| Oracle Recruiting Cloud | `.../sites/<site>/jobs`, API host `<id>.fa.<region>.oraclecloud.com` | `oracle_hcm.py`: **no new module needed**, one registry line |
 
 ### B. JSON API (Adapter Pattern)
 
@@ -106,7 +108,7 @@ HTML for `greenhouse.io`, `lever.co`, `ashbyhq.com`, `myworkdayjobs.com`, `smart
    `search(fetcher, keyword) -> list[ApiJob]`. Use `adapters/amd.py` as the model.
 2. Register it in `src/job_search_agent/adapters/__init__.py`:
    ```python
-   from . import amd, greenhouse, mediatek, realtek, tencent, workday, <company>
+   from . import amd, greenhouse, mediatek, oracle_hcm, realtek, tencent, workday, <company>
    ADAPTERS: dict[str, Adapter] = {
        ...
        "<company>": <company>.search,  # ← add here
@@ -150,12 +152,11 @@ Adapter rules:
 **Do not attempt** a simple HTTP-based adapter for JS-heavy pages: they return empty shells.
 
 - **Workday-based**: supported by `workday.py` (Micron, Intel, NXP, Broadcom); not a parking reason any more.
-- **Oracle HCM** (e.g., TI): a public REST API exists and needs no session (see
-  `docs/PROJECT_ANALYSIS.md`), but no adapter is written yet.
+- **Oracle HCM**: supported by `oracle_hcm.py` (TI); no session needed.
 
 **Recommendation**: park these in `sources.txt` with a comment:
 ```text
-# Texas Instruments | https://careers.ti.com/en/sites/CX/jobs?keyword={query} (Oracle HCM, JS-rendered)
+# Ampere Computing | https://careers.amperecomputing.com/search/jobs?q={query} (Cloudflare-protected, JS-rendered)
 ```
 
 ## Important Defaults & Limits
@@ -165,7 +166,7 @@ Adapter rules:
 - `MAX_ATTEMPTS` (db): a job that fails to download or score is retried on up to 3 runs
 - `DEFAULT_MAX_CHARS` (pagetext): 12,000 characters of job text sent to the LLM
 - `MAX_DESCRIPTION_FETCHES_PER_SOURCE` (pipeline): 100 per-job detail requests per API source
-  per run (Workday); new jobs over the limit wait for the next run
+  per run (Workday, Oracle HCM); new jobs over the limit wait for the next run
 - `limits.delay_seconds` (config): pause between requests to the same host (default 3)
 - Pagination: adapters cap at 10 pages × 20–100 jobs/page
 
@@ -255,7 +256,8 @@ with `--check-config`, `--check-sources`, direct adapter calls, and real runs.
     │   ├── realtek.py
     │   ├── tencent.py
     │   ├── greenhouse.py      # any Greenhouse board: tenstorrent, asteralabs
-    │   └── workday.py         # any Workday site: micron, intel, nxp, broadcom
+    │   ├── workday.py         # any Workday site: micron, intel, nxp, broadcom
+    │   └── oracle_hcm.py      # any Oracle Recruiting Cloud site: ti
     ├── llm/
     │   ├── __init__.py
     │   ├── base.py
