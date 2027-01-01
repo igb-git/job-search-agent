@@ -1,0 +1,23 @@
+# One source per line. Lines starting with # and blank lines are ignored.
+#
+# HTML sources (the company's search results page is a normal web page):
+#   name | search_url_with_{query} | link_pattern
+#     {query}       is replaced by each keyword from config.yaml
+#     link_pattern  is a regular expression that job posting URLs match,
+#                   taken from a real posting URL
+#
+# API sources (the page is JavaScript-rendered, jobs come from a JSON API):
+#   name | adapter:<adapter_name> | posting_url_with_{id}
+#     adapter_name  is registered in src/job_search_agent/adapters/
+#     {id}          is replaced by the job's ID to build the link sent to you
+#
+# Park sources that do not work by putting # in front of the line.
+
+# HTML source. Check a site's robots.txt first: some ask automated tools to avoid search pages.
+IKEA | https://jobs.ikea.com/en/search-jobs/{query} | /job/[^/]+/[^/]+/\d+/\d+$
+
+# API source (Workday)
+Adobe | adapter:adobe | https://adobe.wd5.myworkdayjobs.com/external_experienced/{id}
+
+# Example of a parked source:
+# Example Company | https://careers.example.com/jobs?q={query} | (JavaScript-rendered, no adapter yet)

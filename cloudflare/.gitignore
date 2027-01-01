@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.dev.vars
+# Personal settings (template: config.example.js)
+config.js
+# Real pages downloaded by test/make_fixtures.py
+test/fixtures/
+*.sql
+!schema.sql

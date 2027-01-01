@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "job-search-agent",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false, // no public address
+  "preview_urls": false,
+  "observability": { "enabled": true },
+
+  // Daily run, in UTC: one hour before alert.hour in config.js, for example ["0 7 * * *"] for
+  // an alert at 08:00 UTC. In a time zone with summer time, list both UTC hours that can be
+  // the start; src/schedule.js ignores the wrong one. [] turns the daily run off.
+  "triggers": { "crons": [] },
+
+  "vars": { "SEND_ENABLED": "true" }, // "true" sends Telegram messages
+  "d1_databases": [{ "binding": "DB", "database_name": "job-search-agent", "database_id": "<your database ID>" }],
+  "workflows": [
+    { "binding": "RUN", "name": "job-run", "class_name": "RunWorkflow" },
+    { "binding": "SOURCE", "name": "job-source", "class_name": "SourceWorkflow" },
+    { "binding": "SCORE", "name": "job-score", "class_name": "ScoreWorkflow" }
+  ]
+}
